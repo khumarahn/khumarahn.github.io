@@ -40,7 +40,7 @@ lsv-cpp.js: Makefile *.cpp *.h $(GMP_LIB) $(MPFR_LIB) $(MPFI_LIB)
 		$(GMP_LIB) \
 		-o lsv-cpp.js \
 		-s USE_BOOST_HEADERS=1 \
-		-s ALLOW_MEMORY_GROWTH=0 -s INITIAL_MEMORY=256MB \
+		-s ALLOW_MEMORY_GROWTH=0 -s INITIAL_MEMORY=512MB \
 		-s STACK_SIZE=67108864
 
 # LOCAL BUILD
