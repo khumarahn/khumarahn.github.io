@@ -1255,6 +1255,16 @@ LSV<PREC>::abel_meta_t LSV<PREC>::compute_abel_stuff(int n, bool rough) const {
     // now we can call abel_t_sum(*, abel.coef),
     // although the constant term is still zero
 
+    i_t r1_min_A;
+    {   // r1 should be large enough so that preimage of the petal
+        // under the right branch is comfortably inside the ellipse A; use
+        //      dist_P1_to_A >= dist_half_A - r1^{-1/gamma}/2
+        i_t dist_half_A = bmp::lower(i_t((rho_A_ + 1 / rho_A_) / 8 - i_t(1) / 4));
+        verify(dist_half_A > 0);
+        r1_min_A = pow(1.9375 * dist_half_A, -gamma_);
+        r1_min_A = bmp::upper(r1_min_A);
+    }
+
     const i_t &am1 = abel.coef(0);
     verify(am1 > 0);
 
@@ -1263,7 +1273,8 @@ LSV<PREC>::abel_meta_t LSV<PREC>::compute_abel_stuff(int n, bool rough) const {
         verify(am1 > 0);
         i_t max_C1 = am1 / (rough ? 4 : 16);
         max_C1 = bmp::lower(max_C1);
-        for (abel.r1 = abel.r_good + 1; ; abel.r1 += 1) {
+
+        for (abel.r1 = max(abel.r_good + 1, r1_min_A); ; abel.r1 += 1) {
             abel.r1 = bmp::upper(abel.r1); // to be safe
             i_t iC1 = abs(abel.coef(1)) / abel.r1 + abel.C0 / pow(abel.r1 - 1, n);
             for (int k = 1; k <= n; k++)
