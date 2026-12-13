@@ -591,24 +591,49 @@ void LSV::compute_derivative_bounds() {
         }
     }
 
-    // array of bounds (C_0, C_1, C_2, C_3),
+    // arrays of bounds (C_0, C_1, C_2, C_3), (U_0, U_1)
     // so that (-1)^k h^{(k)} \geq C_k
-    // C(k) are the bounds that hold on the interval [P(k+1), P(k)]
-    MatrixXi C(M - 1, 4);
+    // and -h' \leq U_0, h'' \leq U_1
+    // C(k), U_k are the bounds that hold on the interval [P(k+1), P(k)]
+    MatrixXi C(M - 1, 4),
+             U(M - 1, 2);
 
-    // init in (0, x_star] using the F1--F3 bounds
+    // init in (0, x_star] using the F1--F3 bounds.
+    // For x in [p,q], -h'(x) <= F1^+ h(x)/x <= F1^+ h(p)/p and
+    // h''(x) <= F2^+ h(x)/x^2 <= F2^+ h(p)/p^2, since h is decreasing.
     for (int k = M - 2; k >= P_bound; k--) {
-        interval_t q = P[k];
-        interval_t hq = LOWER(H_val(k));
+        interval_t q = P[k], p = P[k + 1];
+        interval_t hq = LOWER(H_val(k)), hp_u = UPPER(H_val(k + 1));
         C(k, 0) = hq;
         C(k, 1) = LOWER(F1_minus_ / q * hq);
         C(k, 2) = LOWER(F2_minus_ / pow(q, 2) * hq);
         C(k, 3) = LOWER(F3_minus_ / pow(q, 3) * hq);
+        U(k, 0) = UPPER(F1_plus_ / p * hp_u);
+        U(k, 1) = UPPER(F2_plus_ / pow(p, 2) * hp_u);
     }
 
     auto max0 = [&](const interval_t &x) -> interval_t {
         return LOWER(x) > 0 ? x : 0;
     };
+
+    // precompute h', h'', h''' at x=(1+P[j])/2
+    VectorXi Hp1_val(P_bound + 1),
+             Hp2_val(P_bound + 1),
+             Hp3_val(P_bound + 1);
+#pragma omp parallel for
+    for (int j = 0; j <= P_bound; j++) {
+        interval_t xr = (1 + P[j]) / 2;
+        VectorXi bv = (bmp::upper(P[j]) < 0.125)
+            ? h_cheb_.basis_values_a(xr, h_cheb_.N())
+            : h_cheb_.basis_values_trig(xr, h_cheb_.N());
+
+        Hp1_val(j) = hp1_cheb_.coef().dot(bv.head(hp1_cheb_.N()))
+            + interval_t(-1, 1) * hp1_cheb_err_;
+        Hp2_val(j) = hp2_cheb_.coef().dot(bv.head(hp2_cheb_.N()))
+            + interval_t(-1, 1) * hp2_cheb_err_;
+        Hp3_val(j) = hp3_cheb_.coef().dot(bv.head(hp3_cheb_.N()))
+            + interval_t(-1, 1) * hp3_cheb_err_;
+    }
 
     // apply Lemma lem:hmon from left to right
     for (int k = P_bound - 1; k >= 0; k--) {
@@ -624,8 +649,7 @@ void LSV::compute_derivative_bounds() {
                 &hp = H_val(k + N + 1);
             //&hq = H_val(k + N);
 
-            interval_t hp_u = UPPER(hp),
-                       h_fq = (1 + P[k]) / 2;
+            interval_t hp_u = UPPER(hp);
 
             interval_t d1 = fp(1, pq),
                        d2 = fp(2, pq),
@@ -638,6 +662,8 @@ void LSV::compute_derivative_bounds() {
                        F2 = UPPER(d2),
                        f3m = max0(-UPPER(d3)),
                        F3p = max0(UPPER(d3)),
+                       f3p = max0(LOWER(d3)),
+                       F3m = max0(-LOWER(d3)),
                        f4p = max0(LOWER(d4)),
                        F4m = max0(-LOWER(d4));
 
@@ -645,24 +671,34 @@ void LSV::compute_derivative_bounds() {
                 &c0 = C(k + N, 0),
                 &c1 = C(k + N, 1),
                 &c2 = C(k + N, 2),
-                &c3 = C(k + N, 3);
+                &c3 = C(k + N, 3),
+                &u1 = U(k + N, 0),
+                &u2 = U(k + N, 1);
 
             // upper bound on -h'
-            interval_t C_prime = UPPER(-(hp - ho) / (p - o));
+            interval_t C_prime = min(u1, UPPER(-(hp - ho) / (p - o)));
 
             C(k, 0) = LOWER(H_val(k));
 
-            C(k, 1) = LOWER( c1/pow(F1, 2) + c0*f2/pow(F1, 3) - ONE/4 * Hp1(h_fq) );
+            C(k, 1) = LOWER( c1/pow(F1, 2) + c0*f2/pow(F1, 3) - ONE/4 * Hp1_val(k) );
 
             C(k, 2) = LOWER( c2/pow(F1, 3) + 3*c1*f2/pow(F1, 4) + 3*c0*pow(f2, 2)/pow(F1, 5)
-                    + c0*f3m/pow(F1, 4) - hp_u*F3p/pow(f1, 4) + ONE/8 * Hp2(h_fq) );
+                    + c0*f3m/pow(F1, 4) - hp_u*F3p/pow(f1, 4) + ONE/8 * Hp2_val(k) );
 
             C(k, 3) = LOWER( c3/pow(F1, 4) + 6*c2*f2/pow(F1, 5) + 15*c1*pow(f2, 2)/pow(F1, 6)
                     + 15*c0*pow(f2, 3)/pow(F1, 7) + (4*c1*f3m + c0*f4p)/pow(F1, 5)
                     + 10*c0*f2*f3m/pow(F1, 6) - (4*C_prime*F3p + hp_u*F4m)/pow(f1, 5)
-                    - 10*hp_u*F2*F3p/pow(f1, 6) - ONE/16 * Hp3(h_fq) );
+                    - 10*hp_u*F2*F3p/pow(f1, 6) - ONE/16 * Hp3_val(k) );
 
             verify(C(k, 0) > 0 && C(k, 1) > 0 && C(k, 2) > 0 && C(k, 3) > 0);
+
+            U(k, 0) = UPPER( u1/pow(f1, 2) + hp_u*F2/pow(f1, 3)
+                    - ONE/4 * Hp1_val(k + 1) );
+
+            U(k, 1) = UPPER( u2/pow(f1, 3) + 3*u1*F2/pow(f1, 4)
+                    + 3*hp_u*pow(F2, 2)/pow(f1, 5)
+                    + hp_u*F3m/pow(f1, 4) - c0*f3p/pow(F1, 4)
+                    + ONE/8 * Hp2_val(k + 1) );
     }
 
     // find the maximum of h'''
@@ -726,6 +762,9 @@ void LSV::compute_derivative_bounds() {
                     }
                 }
             }
+
+            M1 = min(M1, U(k, 0));
+            M2 = min(M2, U(k, 1));
 
             // bounds for the derivative ratios on [p, q]
             interval_t pq_hp_h_prime = LOWER((c2 * c0 - pow(M1, 2)) / pow(hp, 2)),
