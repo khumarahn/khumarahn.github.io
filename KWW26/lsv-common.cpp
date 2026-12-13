@@ -407,7 +407,9 @@ void LSV::compute_F() {
     std::cout << "\nIf all those numbers meant something, what would it be?\n"
         << "  ....  ....  ....  Ah, yes!\n\n";
 
-    for (int r_star_factor = 1; r_star_factor <= 64; r_star_factor *= 2) {
+    // shrink x_star_ (increase r_star) until...
+    bool F_ok = false;
+    for (int r_star_factor = 1; r_star_factor <= 1024; r_star_factor *= 2) {
         //cout << "\n\nComputing F_1, F_2, F_3:\n";
         const auto abel = abel_rough_meta();
 
@@ -491,15 +493,14 @@ void LSV::compute_F() {
             F2_minus_ = LOWER((gamma_ * (gamma_ + 1) * M0 - delta2) / (M0 + delta0));
             F3_minus_ = LOWER((gamma_ * (gamma_ + 1) * (gamma_ + 2) * M0 - delta3) / (M0 + delta0));
 
-            verify(LOWER(M0 - delta0) > 0);
+            if (LOWER(M0 - delta0) <= 0) continue;
 
             F1_plus_ = UPPER((gamma_ * M0 + delta1) / (M0 - delta0));
             F2_plus_ = UPPER((gamma_ * (gamma_ + 1) * M0 + delta2) / (M0 - delta0));
             F3_plus_ = UPPER((gamma_ * (gamma_ + 1) * (gamma_ + 2) * M0 + delta3) / (M0 - delta0));
         }
 
-        // Verify the lower bounds are strictly positive
-        verify(F1_minus_ > 0 && F2_minus_ > 0 && F3_minus_ > 0);
+        if (!(F1_minus_ > 0 && F2_minus_ > 0 && F3_minus_ > 0)) continue;
 
         interval_t F1_minus_x = LOWER(F1_minus_ / pow(x_star_, 1)),
                    F2_minus_x = LOWER(F2_minus_ / pow(x_star_, 2)),
@@ -513,25 +514,36 @@ void LSV::compute_F() {
             << "  "   << F2_minus_ << " / x^2 <= h''(x) / h(x) <= "  << F2_plus_ << " / x^2\n"
             << "  - " << F3_plus_ << " / x^3 <= h'''(x) / h(x) <= - " << F3_minus_ << " / x^3\n";
 
-        if (UPPER((F1_plus_ - F1_minus_) / F1_plus_) > 0.25) {
-            std::cout << "** the bounds on h'/h are too far apart, trying again... **\n";
-        } else {
-            // sanity check
-            interval_t hd = x_star_ * 0.001,
-                       H_m = H(x_star_ - hd),
-                       H0 = H(x_star_),
-                       H_p = H(x_star_ + hd);
-            interval_t hp = (H_p - H_m) / (2 * hd),
-                       hpp = (H_m - 2 * H0 + H_p) / (hd * hd);
-            std::cout << "\nSanity check: approximately, at x = " << x_star_ << ",\n"
-                << "  h'(x) / h(x) * x: "
-                << hp / H0 * x_star_ << ",\n"
-                << "  h''(x) / h(x) * x^2: "
-                << hpp / H0 * pow(x_star_, 2) << "\n\n";
-
-            break;
+        // On (0,x_star_] we need B1>0 and B2>0, where
+        //   (h'/h)' >= B1/x^2,   (h''/h)' <= -B2/x^3.
+        interval_t B1 = F2_minus_ - pow(F1_plus_, 2),
+                   B2 = F3_minus_ - F2_plus_ * F1_plus_;
+        if (UPPER((F1_plus_ - F1_minus_) / F1_plus_) > 0.25
+                || LOWER(B1) <= 0 || LOWER(B2) <= 0){
+            continue;
         }
+
+        F_ok = true;
+        break;
     }
+    verify(F_ok);
+    verify(F1_minus_ > 0 && F2_minus_ > 0 && F3_minus_ > 0);
+    verify(LOWER(F2_minus_ - pow(F1_plus_, 2)) > 0
+        && LOWER(F3_minus_ - F2_plus_ * F1_plus_) > 0);
+    {   // check sanity
+        interval_t hd = x_star_ * 0.001,
+                   H_m = H(x_star_ - hd),
+                   H0 = H(x_star_),
+                   H_p = H(x_star_ + hd);
+        interval_t hp = (H_p - H_m) / (2 * hd),
+                   hpp = (H_m - 2 * H0 + H_p) / (hd * hd);
+        std::cout << "\nSanity check: approximately, at x = " << x_star_ << ",\n"
+            << "  h'(x) / h(x) * x: "
+            << hp / H0 * x_star_ << ",\n"
+            << "  h''(x) / h(x) * x^2: "
+            << hpp / H0 * pow(x_star_, 2) << "\n\n";
+    }
+
 } // computing F_k
 
 void LSV::compute_derivative_bounds() {
