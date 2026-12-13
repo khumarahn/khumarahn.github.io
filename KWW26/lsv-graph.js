@@ -173,6 +173,7 @@ worker.onmessage = function(e) {
             \Bigl( \frac{h''}{h} \Bigr)' \leq ::hpp::
             .
         \]
+        As a consequence, (ML) holds.
         </div>
        `;
 

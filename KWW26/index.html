@@ -17,8 +17,9 @@
     <body>
         <h2>Rigorous computations in intermittent dynamics</h2>
         <div>
-            Welcome to the companion web page for the paper
-            <a href="https://arxiv.org/abs/2610.01879">arXiv:2610.01879</a>
+            Welcome to the companion web page for the papers
+            <a href="https://arxiv.org/abs/2610.01879">arXiv:2610.01879</a> and
+            <a href="https://arxiv.org/abs/2612.12807">arXiv:2612.12807</a>
             by Alexey Korepanov, YuTong Wei and Caroline Wormell,
             where we rigorously estimate the invariant state of
             Liverani-Saussol-Vaienti intermittent maps.
@@ -47,9 +48,8 @@
             <input id="alphaSlider" style="width:100%" type="range" min="0" max="256" value="48"
             class="slider" onchange="alphaChange();" oninput="alphaInput();">
         </div>
-        <div style="width: 75%;margin: auto;">
-            For smaller \(\alpha\) the verification takes too long for a browser;
-            run the code in a terminal instead.
+        <div style="width: 75%;margin: auto;margin-bottom: 1em;">
+            For smaller \(\alpha\) the computation takes too long for a browser, use a terminal instead.
         </div>
 
         <div>
@@ -58,6 +58,17 @@
             \(h' / h\) is negative and increasing, and
             \(h'' / h\) is positive and decreasing on \((0,1]\).
         </div>
+
+        <div>
+            We use these properties to prove memory loss: for probability measures with \(C^2\) densities,
+            \[
+                \|T_*^n \mu - T_*^n \nu\|_{\mathrm{TV}}
+                \lesssim \frac{1}{n^{\alpha}}
+                \cdot \frac{\sum_{j=1}^n j^{-2\alpha}}{\sum_{j=1}^n j^{-\alpha}}
+                \tag{ML}
+            \]
+        </div>
+
         <div>
             This page uses your browser to perform a pretty heavy calculation,
             it could take a couple of minutes, give or take a felt boot.
