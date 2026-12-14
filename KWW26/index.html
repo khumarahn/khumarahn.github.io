@@ -11,27 +11,28 @@
             margin: auto;
             max-width: 48em;
         }
+        p { margin: 1em 0; }
         </style>
     </head>
 
     <body>
         <h2>Rigorous computations in intermittent dynamics</h2>
-        <div>
+        <p>
             Welcome to the companion web page for the papers
             <a href="https://arxiv.org/abs/2610.01879">arXiv:2610.01879</a> and
             <a href="https://arxiv.org/abs/2612.12807">arXiv:2612.12807</a>
             by Alexey Korepanov, YuTong Wei and Caroline Wormell,
             where we rigorously estimate the invariant state of
             Liverani-Saussol-Vaienti intermittent maps.
-        </div>
+        </p>
 
-        <div>
+        <p>
             This page serves as a mere illustration.
             To see its source code or to run your own computations, visit
             <br><a href="https://github.com/khumarahn/khumarahn.github.io/tree/main/KWW26">https://github.com/khumarahn/khumarahn.github.io/tree/main/KWW26</a>,
-        </div>
+        </p>
         <h3>LSV map</h3>
-        <div>
+        <p>
             Consider the standard Liverani-Saussol-Vaienti map \(T \colon [0,1] \to [0,1]\) with parameter \(\alpha &gt; 0\):
             \[
                 T \colon x \mapsto
@@ -40,7 +41,7 @@
                     2 x - 1, &amp; x &gt; 0.5
                 \end{cases}
             \]
-        </div>
+        </p>
         <div id='lsv'></div>
         <div style="width: 75%;margin: auto;">
             \(\alpha\): <span id="alphaValue" style="cursor: pointer;"></span>
@@ -48,33 +49,48 @@
             <input id="alphaSlider" style="width:100%" type="range" min="0" max="256" value="48"
             class="slider" onchange="alphaChange();" oninput="alphaInput();">
         </div>
-        <div style="width: 75%;margin: auto;margin-bottom: 1em;">
+        <div style="width: 75%;margin: auto;">
             For smaller \(\alpha\) the computation takes too long for a browser, use a terminal instead.
         </div>
 
-        <div>
-            Let \(h(x)\) be the density of the invariant finite or sigma-finite measure.
-            We are interested in some of its basic properties, such as that
-            \(h' / h\) is negative and increasing, and
-            \(h'' / h\) is positive and decreasing on \((0,1]\).
-        </div>
-
-        <div>
-            We use these properties to prove memory loss: for probability measures with \(C^2\) densities,
+        <h3>Calculations</h3>
+        <p>
+            Let \(h\) be the density of the invariant (finite or sigma-finite) measure.
+            We show that \(h\) is real-analytic. On an ellipse \(A\subset\mathbb C\)
+            with foci at \(1/2\) and \(1\), \(h\) extends to an analytic function
+            and is efficiently approximated by a finite sum of Chebyshev polynomials
+            adapted to \([1/2,1]\), \(\tau_j(x)=T_j(4x-3)\):
+            \[
+                h(x) = \sum_{j=0}^{N-1} c_j\,\tau_j(x) + R_N(x),
+            \]
+            with \(\sup_{x\in A}|R_N(x)|\) small.
+            Using the Cauchy integral formula, this gives robust approximations
+            for \(h\) and its derivatives, which can be extended to
+            a neighborhood of the whole interval \((0,1]\).
+        </p>
+        <p>
+            As example applications, for \(\alpha &gt; 1\) we compute the mean first return time to \([1/2,1]\)
+            and the Lyapunov exponent.
+        </p>
+        <p>
+            We also prove that
+            \(h'/h\) is negative and increasing, and
+            \(h''/h\) is positive and decreasing on \((0,1]\).
+            This implies optimal rates of memory loss: for probability measures with \(C^2\) densities,
             \[
                 \|T_*^n \mu - T_*^n \nu\|_{\mathrm{TV}}
                 \lesssim \frac{1}{n^{\alpha}}
-                \cdot \frac{\sum_{j=1}^n j^{-2\alpha}}{\sum_{j=1}^n j^{-\alpha}}
+                \cdot \frac{\sum_{j=1}^n j^{-2\alpha}}{\sum_{j=1}^n j^{-\alpha}}.
                 \tag{ML}
             \]
-        </div>
+        </p>
 
-        <div>
+        <h3>Rigorous numerical results</h3>
+        <p>
             This page uses your browser to perform a pretty heavy calculation,
-            it could take a couple of minutes, give or take a felt boot.
+            which could take a couple of minutes, give or take a felt boot.
             It may not work well (or work at all) on a phone.
-        </div>
-        <h3>Theorem</h3>
+        </p>
         <div id="theorem-text"></div>
         <div id="theorem-control"></div>
 
