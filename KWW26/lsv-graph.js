@@ -155,9 +155,12 @@ worker.onmessage = function(e) {
             (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
         const pad = (s) => esc(s).padStart(8);
 
+        const sgn = (s) => s[0] === '-' ? s : ' ' + s; // align decimal points
         let coefLines = [];
         for (let j = 0; j < m.cheb_coefs.length; j++) {
-            coefLines.push('c_' + String(j).padEnd(2) + ' ∈  ' + esc(m.cheb_coefs[j]));
+            const [lo, hi] = m.cheb_coefs[j].slice(1, -1).split(', ');
+            coefLines.push(esc('c_' + String(j).padEnd(2) + ' ∈  ['
+                + sgn(lo) + ', ' + sgn(hi) + ']'));
         }
 
         let extra = '';

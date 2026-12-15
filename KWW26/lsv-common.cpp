@@ -363,14 +363,9 @@ class LSV : public BaseLSV {
                 int j = std::stoi(q.substr(2));
                 if (j < 0 || j >= N_) return "NA";
                 interval_t c = h_cheb_.coef()(j);
-                real_t m = std::max(abs(bmp::lower(c)), abs(bmp::upper(c)));
-                int n = 6;
-                if (m > 0) {
-                    // about six significant digits
-                    n = 6 - int(floor(log10(m)));
-                    n = std::min(std::max(n, 0), 30);
-                }
-                auto [s1, s2] = interval_outer_string(c, n);
+                real_t w = bmp::width(c);
+                int dec = 3 + (w > 0 ? std::max(0, -int(log10(w))) : 0);
+                auto [s1, s2] = interval_outer_string(c, dec);
                 return "[" + s1 + ", " + s2 + "]";
             } else {
                 return std::string("oracle what!!!!!11111");
