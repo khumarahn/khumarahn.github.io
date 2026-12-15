@@ -151,62 +151,55 @@ worker.onmessage = function(e) {
         log.scrollTop = log.scrollHeight; // auto-scroll to bottom
     } else if (m.type === 'bounds') {
 
-        let thm = String.raw`
-        <div>
-        For all
-        \begin{align*}
-            \alpha \in [
-            & ::alpha_minus:: , \\
-            & ::alpha_plus:: ],
-        \end{align*}
-        \(h(x)\) on \((0, 1]\) satisfies:
-        \[
-            \frac{h'}{h} \leq ::max_hp_h::
-            \quad \text{and} \quad
-            \frac{h''}{h} \geq ::min_hpp_h::
-            ,
-        \]
-        and
-        \[
-            \Bigl( \frac{h'}{h} \Bigr)' \geq ::hp::
-            \quad \text{and} \quad
-            \Bigl( \frac{h''}{h} \Bigr)' \leq ::hpp::
-            .
-        \]
-        As a consequence, (ML) holds.
-        </div>
-       `;
+        const esc = (s) => String(s).replace(/[&<>]/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+        const pad = (s) => esc(s).padStart(8);
 
-        thm = thm.replaceAll('::alpha_minus::', m.alpha_minus)
-            .replaceAll('::alpha_plus::', m.alpha_plus)
-            .replaceAll('::max_hp_h::', m.max_hp_h)
-            .replaceAll('::min_hpp_h::', m.min_hpp_h)
-            .replaceAll('::hp::', m.min_hp_h_prime)
-            .replaceAll('::hpp::', m.max_hpp_h_prime);
-
-        if (parseFloat(m.gamma_plus) < 1) {
-            let extra = String.raw`
-            <div style="margin-top: 1em;">
-            Average of the first return time \(\tau (x) = \inf \{k \geq 1 : T^k(x) \in [1/2,1]\) is:
-            \[
-                \frac{\int_{1/2}^1 \tau(x) h(x) \, dx}{\int_{1/2}^1 h(x) \, dx}
-                \in [::tau_minus::, ::tau_plus::]
-                ,
-            \]
-            and the Lyapunov exponent is:
-            \[
-                \frac{\int_0^1 \log (T'(x)) h(x) \, dx}{\int_0^1 h(x) \, dx}
-                \in [::lambda_minus::, ::lambda_plus::]
-                .
-            \]
-            </div>
-            `;
-            extra = extra.replaceAll('::tau_minus::', m.tau_minus)
-                         .replaceAll('::tau_plus::', m.tau_plus)
-                         .replaceAll('::lambda_minus::', m.lambda_minus)
-                         .replaceAll('::lambda_plus::', m.lambda_plus);
-            thm += extra;
+        let coefLines = [];
+        for (let j = 0; j < m.cheb_coefs.length; j++) {
+            coefLines.push('c_' + String(j).padEnd(2) + ' ∈  ' + esc(m.cheb_coefs[j]));
         }
+
+        let extra = '';
+        if (m.tau_minus !== 'NA') {
+            extra = 'E[τ] ∈ [' + esc(m.tau_minus) + ', ' + esc(m.tau_plus) + ']\n'
+                + 'λ ∈ [' + esc(m.lambda_minus) + ', ' + esc(m.lambda_plus) + ']\n\n';
+        }
+
+        let thm = String.raw`
+<div class="theorem">
+<pre class="theorem-body">For all α in
+[ ::alpha_minus:: ,
+  ::alpha_plus::  ]
+
+::extra::(ML) holds because:
+h'/h  ≤ ::max_hp_h::  and  (h'/h)'  ≥ ::hp::,
+h''/h ≥ ::min_hpp_h::  and  (h''/h)' ≤ ::hpp::</pre>
+<details>
+<summary>Chebyshev coefficients</summary>
+<pre class="cert">N = ::N::
+ellipse A: ρ_A ≥ ::rho_A::
+           semiaxes = (ρ_A ± 1/ρ_A)/8 ≥ ::ellipse_a::, ::ellipse_b::
+sup_A |R_N| ≤ ::h_cheb_err::
+
+::coefs::</pre>
+</details>
+</div>
+`;
+
+        thm = thm.replaceAll('::alpha_minus::', esc(m.alpha_minus))
+            .replaceAll('::alpha_plus::', esc(m.alpha_plus))
+            .replaceAll('::max_hp_h::', pad(m.max_hp_h))
+            .replaceAll('::min_hpp_h::', pad(m.min_hpp_h))
+            .replaceAll('::hp::', pad(m.min_hp_h_prime))
+            .replaceAll('::hpp::', pad(m.max_hpp_h_prime))
+            .replaceAll('::extra::', extra)
+            .replaceAll('::N::', esc(m.N))
+            .replaceAll('::rho_A::', esc(m.rho_A))
+            .replaceAll('::ellipse_a::', esc(m.ellipse_a))
+            .replaceAll('::ellipse_b::', esc(m.ellipse_b))
+            .replaceAll('::h_cheb_err::', esc(m.h_cheb_err))
+            .replaceAll('::coefs::', coefLines.join('\n'));
 
         document.getElementById("theorem-text").innerHTML += thm;
 

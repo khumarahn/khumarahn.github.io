@@ -36,6 +36,12 @@ function runOrders() {
             lsv_cpp.compute_tau();
             lsv_cpp.compute_lambda();
 
+            let cheb_coefs = [];
+            let N = Number(lsv_cpp.oracle("N"));
+            for (let j = 0; j < N; j++) {
+                cheb_coefs.push(lsv_cpp.oracle("c_" + j));
+            }
+
             postMessage({
                 type:               'bounds',
                 gamma:              lsv_cpp.oracle("gamma"),
@@ -51,7 +57,13 @@ function runOrders() {
                 tau_minus:          lsv_cpp.oracle("tau-"),
                 tau_plus:           lsv_cpp.oracle("tau+"),
                 lambda_minus:       lsv_cpp.oracle("lambda-"),
-                lambda_plus:        lsv_cpp.oracle("lambda+")
+                lambda_plus:        lsv_cpp.oracle("lambda+"),
+                N:                  lsv_cpp.oracle("N"),
+                rho_A:              lsv_cpp.oracle("rho_A"),
+                ellipse_a:          lsv_cpp.oracle("ellipse_a"),
+                ellipse_b:          lsv_cpp.oracle("ellipse_b"),
+                h_cheb_err:         lsv_cpp.oracle("h_cheb_err"),
+                cheb_coefs:         cheb_coefs
             });
         } else {
             console.log('worker: unknown order ', e);

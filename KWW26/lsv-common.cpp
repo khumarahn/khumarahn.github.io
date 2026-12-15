@@ -347,6 +347,31 @@ class LSV : public BaseLSV {
                 } else {
                     return "NA";
                 }
+            } else if (q == "N") {
+                return std::to_string(N_);
+            } else if (q == "rho_A") {
+                return real_to_string(bmp::lower(rho_A_), 5, false);
+            } else if (q == "ellipse_a") {
+                real_t rho = bmp::lower(rho_A_);
+                return real_to_string((rho + real_t(1) / rho) / 8, 5, false);
+            } else if (q == "ellipse_b") {
+                real_t rho = bmp::lower(rho_A_);
+                return real_to_string((rho - real_t(1) / rho) / 8, 5, false);
+            } else if (q == "h_cheb_err") {
+                return real_to_string(bmp::upper(h_cheb_err_A_), -4, true);
+            } else if (q.rfind("c_", 0) == 0) {
+                int j = std::stoi(q.substr(2));
+                if (j < 0 || j >= N_) return "NA";
+                interval_t c = h_cheb_.coef()(j);
+                real_t m = std::max(abs(bmp::lower(c)), abs(bmp::upper(c)));
+                int n = 6;
+                if (m > 0) {
+                    // about six significant digits
+                    n = 6 - int(floor(log10(m)));
+                    n = std::min(std::max(n, 0), 30);
+                }
+                auto [s1, s2] = interval_outer_string(c, n);
+                return "[" + s1 + ", " + s2 + "]";
             } else {
                 return std::string("oracle what!!!!!11111");
             }

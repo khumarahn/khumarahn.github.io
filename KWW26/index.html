@@ -12,6 +12,33 @@
             max-width: 48em;
         }
         p { margin: 1em 0; }
+        .theorem {
+            border: 1px solid #d8d8d8;
+            border-left: 4px solid #007bff;
+            border-radius: 0.3rem;
+            padding: 0.6rem 0.9rem;
+            margin: 1em 0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.92em;
+            line-height: 1.45;
+        }
+        .theorem pre {
+            margin: 0;
+            font: inherit;
+            white-space: pre;
+            overflow-x: auto;
+        }
+        .theorem details {
+            margin-top: 0.5rem;
+            border-top: 1px dotted #ccc;
+            padding-top: 0.35rem;
+        }
+        .theorem summary { cursor: pointer; color: #555; }
+        .theorem .cert {
+            margin-top: 0.4rem;
+            max-height: 18em;
+            overflow: auto;
+        }
         </style>
     </head>
 
@@ -55,22 +82,33 @@
 
         <h3>Calculations</h3>
         <p>
-            Let \(h\) be the density of the invariant (finite or sigma-finite) measure.
-            We show that \(h\) is real-analytic. On an ellipse \(A\subset\mathbb C\)
-            with foci at \(1/2\) and \(1\), \(h\) extends to an analytic function
-            and is efficiently approximated by a finite sum of Chebyshev polynomials
-            adapted to \([1/2,1]\), \(\tau_j(x)=T_j(4x-3)\):
+            Let \(h\) be the density of the invariant (finite or sigma-finite) measure,
+            normalized so that \(\int_{1/2}^1 h(x) \, dx = 1\).
+            We show that \(h\) is real-analytic. On an ellipse \(A \subset \mathbb{C}\)
+            with foci at \(1/2\) and \(1\), it extends to an analytic function
+            and is efficiently approximated by a sum of Chebyshev polynomials
+            scaled to \([1/2,1]\), namely \(\tau_0(x)=\tfrac{1}{2} T_0(4x-3)\) and
+            \(\tau_j(x)=T_j(4x-3)\) for \(j \ge 1\):
             \[
-                h(x) = \sum_{j=0}^{N-1} c_j\,\tau_j(x) + R_N(x),
+                h(x) = \sum_{j=0}^{N-1} c_j\,\tau_j(x) + R_N(x)
+                , \qquad \qquad \text{with} \quad
+                \sup_{x\in A}|R_N(x)|
+                \quad \text{small}.
             \]
-            with \(\sup_{x\in A}|R_N(x)|\) small.
             Using the Cauchy integral formula, this gives robust approximations
             for \(h\) and its derivatives, which can be extended to
             a neighborhood of the whole interval \((0,1]\).
         </p>
         <p>
-            As example applications, for \(\alpha &gt; 1\) we compute the mean first return time to \([1/2,1]\)
-            and the Lyapunov exponent.
+            As applications, for \(\alpha &gt; 1\) we compute the mean first return time
+            to \([1/2,1]\) and the Lyapunov exponent:
+            \[
+                \mathbb{E}[\tau] = \frac{\int_{1/2}^1 \tau(x) h(x) \, dx}{\int_{1/2}^1 h(x) \, dx}
+                , \qquad
+                \lambda = \frac{\int_0^1 \log (T'(x)) h(x) \, dx}{\int_0^1 h(x) \, dx}
+                ,
+            \]
+            where \(\tau(x)=\inf\{k \ge 1: T^k(x) \in [1/2,1]\}\).
         </p>
         <p>
             We also prove that
